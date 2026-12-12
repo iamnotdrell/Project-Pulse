@@ -102,14 +102,14 @@ def current_data(fixture_only=False):
     return {"companies": companies, "edges": edges, "mode": mode}
 
 
-def diagnostics():
+def diagnostics(audio_cache=None):
     data = current_data()
     companies = data["companies"]
     fields = ("revenue", "employees", "growth", "intent")
     discovery = read_json(PRIVATE / "company-ids.json").get("companyIds")
     inventory = read_json(PRIVATE / "inventory.json")
     intelligence = read_json(PRIVATE / "zoominfo-intelligence.json")
-    packs = catalog().values()
+    packs = audio_cache[0]["packs"] if audio_cache else catalog().values()
     return {
         "mode": data["mode"],
         "companyCount": len(companies),
@@ -408,7 +408,7 @@ class Handler(BaseHTTPRequestHandler):
                            "documentedRelationships": len(data["edges"]),
                            "connectedCompanies": len({edge[key] for edge in data["edges"] for key in ("from", "to")})})
             else:
-                self.json(diagnostics())
+                self.json(diagnostics(getattr(self.server, "audio_cache", None)))
         elif path == "/api/account-research":
             if self.fixture_only:
                 self.json({"error": "ZoomInfo Account Research is disabled in review mode."}, 403)
@@ -464,10 +464,10 @@ if __name__ == "__main__":
     mode.add_argument("--research", action="store_true", help="Sign in to enable on-demand ZoomInfo Account Research.")
     mode.add_argument("--review", action="store_true", help="Use illustrative profiles, public sources and built-in audio.")
     mode.add_argument("--export-audio", type=Path, metavar="DIRECTORY", help="Cache all local playback clips and audio metadata.")
-    parser.add_argument("--audio-cache", type=Path, metavar="DIRECTORY", help="Serve cached clips in review mode.")
+    parser.add_argument("--audio-cache", type=Path, metavar="DIRECTORY", help="Serve cached clips instead of reading the sample library.")
     args = parser.parse_args()
-    if args.audio_cache and not args.review:
-        parser.error("--audio-cache requires --review")
+    if args.audio_cache and args.export_audio:
+        parser.error("--audio-cache cannot be used with --export-audio")
     try:
         if args.export_audio:
             count, size, unavailable = export_audio_cache(args.export_audio)

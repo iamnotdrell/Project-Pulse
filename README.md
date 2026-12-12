@@ -23,7 +23,7 @@ python3 app.py --export-audio .private/demo-audio-v1
 python3 app.py --review --audio-cache .private/demo-audio-v1
 ```
 
-The cache contains every WAV clip the local playback routes can serve and the ordered audio catalog used for seeded selection. It contains the exact PCM frames delivered by the local server. An extracted cache also works on a machine without the original sample library. Review mode still uses illustrative company metrics, so identical audio options can produce different generated arrangements from a workspace running on ZoomInfo metrics.
+The cache contains every WAV clip the local playback routes can serve and the ordered audio catalog used for seeded selection. It contains the exact PCM frames delivered by the local server. An extracted cache also works on a machine without the original sample library. Use the same cache without `--review` to keep your workspace's ZoomInfo metrics and seeded arrangements. Review mode uses illustrative company metrics, which can produce different generated arrangements.
 
 Keep the cache out of the repository. The app serves the clips from that directory while the Git checkout supplies the application. Use the cache locally with your licensed library, and distribute a cache only if its assets are cleared for redistribution. With no cache specified, the same checkout runs with built-in audio.
 
