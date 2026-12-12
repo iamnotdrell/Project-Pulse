@@ -1,12 +1,16 @@
 """Project Pulse local HTTP server."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 import json
 import mimetypes
 import os
+from pathlib import Path
 import struct
+from tempfile import TemporaryDirectory
 from threading import Lock
 from urllib.parse import parse_qs, urlsplit
 from urllib.error import HTTPError
@@ -193,6 +197,72 @@ def audio_payload(path, bpm=None, limit_bars=16, limit_seconds=None):
     return output.getvalue()
 
 
+def local_audio_state():
+    return {
+        "localAudio": bool(playback_bank()),
+        "packs": [{key: value for key, value in pack.items() if key != "assets"} for pack in catalog().values()],
+        "instruments": available_instruments(),
+    }
+
+
+def sample_source(slot):
+    group, separator, role = slot.partition("/")
+    if group == "instrument" and separator:
+        asset = instrument_library().get(role, {})
+        bpm = asset.get("bpm")
+        return asset.get("path"), bpm, 4, None if bpm else 4
+    if separator:
+        pack = catalog().get(group, {})
+        bpm = pack.get("bpm") if role in {"full", "drums", "bass", "synth", "atmosphere"} else None
+        return pack.get("assets", {}).get(role), bpm, 16, None
+    legacy = playback_bank().get(group)
+    return (legacy[0] if legacy else None), None, 16, None
+
+
+def cache_filename(slot):
+    return sha256(slot.encode()).hexdigest() + ".wav"
+
+
+def export_audio_cache(destination):
+    state = local_audio_state()
+    slots = [*playback_bank(),
+             *(f"instrument/{asset['id']}" for asset in state["instruments"]),
+             *(f"{pack['id']}/{role}" for pack in state["packs"] for role in pack["roles"])]
+    if not slots:
+        raise ValueError("Set PULSE_SAMPLE_ROOT to a library with playable audio.")
+    if destination.exists():
+        raise ValueError("Choose a new audio cache directory.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".pulse-audio-", dir=destination.parent) as temporary:
+        staging = Path(temporary) / "cache"
+        staging.mkdir()
+
+        def write_clip(slot):
+            try:
+                payload = audio_payload(*sample_source(slot))
+            except (OSError, EOFError, wave.Error) as error:
+                raise ValueError(f"Could not export playback slot {slot}.") from error
+            (staging / cache_filename(slot)).write_bytes(payload)
+            return len(payload)
+
+        with ThreadPoolExecutor(max_workers=24) as workers:
+            total_bytes = sum(workers.map(write_clip, slots))
+        (staging / "manifest.json").write_text(json.dumps(
+            {"version": 1, "state": state, "slots": slots, "bytes": total_bytes}, allow_nan=False))
+        staging.rename(destination)
+    return len(slots), total_bytes
+
+
+def load_audio_cache(directory):
+    manifest = json.loads((directory / "manifest.json").read_text())
+    if manifest.get("version") != 1:
+        raise ValueError("Unsupported audio cache version.")
+    slots = {slot: directory / cache_filename(slot) for slot in manifest["slots"]}
+    if not slots or any(not asset.is_file() for asset in slots.values()):
+        raise ValueError("Audio cache is incomplete. Restore or rebuild the cache.")
+    return manifest["state"], slots
+
+
 class Handler(BaseHTTPRequestHandler):
     @property
     def fixture_only(self):
@@ -312,19 +382,20 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.respond(asset.read_bytes(), mimetypes.guess_type(asset)[0])
         elif path == "/api/state":
-            packs = [] if self.fixture_only else [
-                {key: value for key, value in pack.items() if key != "assets"} for pack in catalog().values()
-            ]
+            cache = getattr(self.server, "audio_cache", None)
+            audio = cache[0] if cache else (
+                {"localAudio": False, "packs": [], "instruments": []} if self.fixture_only else local_audio_state()
+            )
             self.json({**current_data(self.fixture_only), "events": list(EVENTS),
                        "relationshipTypes": list(RELATIONSHIP_MODEL), "reviewMode": self.fixture_only,
                        "guideImages": not self.fixture_only and all(
                            (WEB / name).is_file() for route, name in ASSETS.items() if route.startswith("/guide/")),
-                       "localAudio": not self.fixture_only and bool(playback_bank()), "packs": packs,
-                       "instruments": [] if self.fixture_only else available_instruments()})
+                       "cachedAudio": cache is not None, **audio})
         elif path == "/api/diagnostics":
             if self.fixture_only:
                 data = current_data(fixture_only=True)
                 self.json({"reviewMode": True, "companyCount": len(data["companies"]),
+                           **({"cachedAudio": True} if getattr(self.server, "audio_cache", None) else {}),
                            "documentedRelationships": len(data["edges"]),
                            "connectedCompanies": len({edge[key] for edge in data["edges"] for key in ("from", "to")})})
             else:
@@ -357,34 +428,20 @@ class Handler(BaseHTTPRequestHandler):
                        "model": "signed-exposure",
                        "provenance": "Public company disclosures; modeled scenario impact"})
         elif path.startswith("/sample/"):
-            if self.fixture_only:
-                self.json({"error": "Audio unavailable"}, 404)
-                return
-            parts = path.removeprefix("/sample/").split("/")
-            bpm = None
-            limit_bars = 16
-            limit_seconds = None
-            if len(parts) == 2 and parts[0] == "instrument":
-                asset = instrument_library().get(parts[1], {})
-                sample = asset.get("path")
-                bpm = asset.get("bpm")
-                limit_bars = 4
-                limit_seconds = None if bpm else 4
-            elif len(parts) == 2:
-                identifier, role = parts
-                pack = catalog().get(identifier, {})
-                sample = pack.get("assets", {}).get(role)
-                if role in {"full", "drums", "bass", "synth", "atmosphere"}:
-                    bpm = pack.get("bpm")
-            else:
-                legacy = playback_bank().get(parts[0]) if len(parts) == 1 else None
-                sample = legacy[0] if legacy else None
-            if sample is None:
-                self.json({"error": "Audio unavailable"}, 404)
-                return
+            slot = path.removeprefix("/sample/")
+            cache = getattr(self.server, "audio_cache", None)
             try:
-                audio = audio_payload(sample, bpm, limit_bars, limit_seconds)
+                if cache:
+                    sample = cache[1].get(slot)
+                    audio = sample.read_bytes() if sample else None
+                elif self.fixture_only:
+                    audio = None
+                else:
+                    source = sample_source(slot)
+                    audio = audio_payload(*source) if source[0] else None
             except (OSError, EOFError, wave.Error):
+                audio = None
+            if audio is None:
                 self.json({"error": "Audio unavailable"}, 404)
                 return
             self.respond(audio, "audio/wav")
@@ -397,11 +454,24 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--research", action="store_true", help="Sign in to enable on-demand ZoomInfo Account Research.")
     mode.add_argument("--review", action="store_true", help="Use illustrative profiles, public sources and built-in audio.")
+    mode.add_argument("--export-audio", type=Path, metavar="DIRECTORY", help="Cache all local playback clips and audio metadata.")
+    parser.add_argument("--audio-cache", type=Path, metavar="DIRECTORY", help="Serve cached clips in review mode.")
     args = parser.parse_args()
+    if args.audio_cache and not args.review:
+        parser.error("--audio-cache requires --review")
+    try:
+        if args.export_audio:
+            count, size = export_audio_cache(args.export_audio)
+            print(f"Exported {count} playback routes ({size:,} bytes) to {args.export_audio}")
+            raise SystemExit(0)
+        audio_cache = load_audio_cache(args.audio_cache) if args.audio_cache else None
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.exit(1, f"Audio cache error: {error}\n")
     port = int(os.environ.get("PULSE_PORT", "8765"))
     try:
         with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
             server.fixture_only = args.review
+            server.audio_cache = audio_cache
             server.account_research = None
             if args.research:
                 try:

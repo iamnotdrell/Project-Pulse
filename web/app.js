@@ -824,7 +824,8 @@ async function showDiagnostics() {
         ['Relationship evidence', data.documentedRelationships + ' documented links connect ' + data.connectedCompanies +
           ' companies. Follow a Butterfly path to see the public disclosure at each hop.'],
         ['Scenario model', 'Exposure uses a relative scale from −100 to +100. The score estimates how strongly a hypothetical event could travel along the documented path. The sensitivity band varies assumed transmission.'],
-        ['Audio', 'Built-in sounds translate company metrics into an arrangement. Before and After share a tempo, key and seed.'],
+        ['Audio', (data.cachedAudio ? 'The Drell playback cache supplies full loops, kits, and instruments.' :
+          'Built-in sounds translate company metrics into an arrangement.') + ' Before and After share a tempo, key and seed.'],
       ];
       renderDiagnostics(rows);
       return;

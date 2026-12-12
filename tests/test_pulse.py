@@ -14,7 +14,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlsplit
 import wave
 
-from app import FIXTURE, Handler, peak_buyer_intent
+from app import FIXTURE, Handler, export_audio_cache, load_audio_cache, peak_buyer_intent
 from account_research import ResearchSession
 from engine import simulate
 from zoominfo import (
@@ -23,7 +23,7 @@ from zoominfo import (
 )
 
 
-def get(path, host="127.0.0.1:8765", *, body=None, origin=None, session=None, fixture_only=False):
+def get(path, host="127.0.0.1:8765", *, body=None, origin=None, session=None, fixture_only=False, audio_cache=None):
     class Connection:
         def makefile(self, mode, size):
             if body is None:
@@ -40,7 +40,8 @@ def get(path, host="127.0.0.1:8765", *, body=None, origin=None, session=None, fi
             pass
 
     output = BytesIO()
-    server = SimpleNamespace(server_port=8765, account_research=session, fixture_only=fixture_only)
+    server = SimpleNamespace(server_port=8765, account_research=session, fixture_only=fixture_only,
+                             audio_cache=audio_cache)
     QuietHandler(Connection(), ("127.0.0.1", 1), server)
     headers, payload = output.getvalue().split(b"\r\n\r\n", 1)
     return int(headers.split()[1]), payload
@@ -169,6 +170,32 @@ class ScenarioTests(unittest.TestCase):
 
 
 class RouteTests(unittest.TestCase):
+    def test_review_audio_cache_preserves_playback_inputs(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            wav = root / "source.wav"
+            with wave.open(str(wav), "wb") as audio:
+                audio.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+                audio.writeframes(bytes(8000 * 2 * 5))
+            instrument = {"id": "test", "genre": "House", "role": "kick"}
+            with patch("app.catalog", return_value={}), patch("app.playback_bank", return_value={}), \
+                 patch("app.available_instruments", return_value=[instrument]), \
+                 patch("app.instrument_library", return_value={"test": {**instrument, "path": wav}}):
+                local = get("/sample/instrument/test")
+                self.assertEqual(local[0], 200)
+                count, size = export_audio_cache(root / "cache")
+                self.assertEqual((count, size), (1, len(local[1])))
+            wav.unlink()
+            cache = load_audio_cache(root / "cache")
+            code, payload = get("/api/state", fixture_only=True, audio_cache=cache)
+            self.assertEqual(code, 200)
+            state = json.loads(payload)
+            self.assertTrue(state["cachedAudio"])
+            self.assertEqual(state["companies"], FIXTURE["companies"])
+            self.assertEqual(state["instruments"], [instrument])
+            self.assertEqual(get("/sample/instrument/test", fixture_only=True, audio_cache=cache), local)
+            self.assertEqual(get("/sample/instrument/unknown", fixture_only=True, audio_cache=cache)[0], 404)
+
     def test_review_mode_uses_fixtures_even_when_private_services_are_configured(self):
         blocked = ("read_json", "credit_report", "catalog", "playback_bank", "available_instruments",
                    "instrument_library", "saved_brief", "oauth_sign_in")

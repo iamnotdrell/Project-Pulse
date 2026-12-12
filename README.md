@@ -14,6 +14,19 @@ python3 app.py --review
 
 Open the address printed in Terminal and select **Try the NVIDIA disruption**. Review the Microsoft action plan, compare the audio, and use **Show path on map** to trace the evidence. **Guided demo** walks through the full app, including the mixer. Review mode uses illustrative company metrics, public relationship sources, and built-in instruments. It excludes local sample packs, private ZoomInfo snapshots, and credit-consuming research.
 
+### Review with the complete Drell playback cache
+
+On the machine with the sample library, set `PULSE_SAMPLE_ROOT` as described below and export to a new directory.
+
+```sh
+python3 app.py --export-audio .private/demo-audio-v1
+python3 app.py --review --audio-cache .private/demo-audio-v1
+```
+
+The cache contains every WAV clip the local playback routes can serve and the ordered audio catalog used for seeded selection. It contains the exact PCM frames delivered by the local server. An extracted cache also works on a machine without the original sample library. Review mode still uses illustrative company metrics, so identical audio options can produce different generated arrangements from a workspace running on ZoomInfo metrics.
+
+Keep the cache out of the repository. The app serves the clips from that directory while the Git checkout supplies the application. Use the cache locally with your licensed library, and distribute a cache only if its assets are cleared for redistribution. With no cache specified, the same checkout runs with built-in audio.
+
 ## Run on your Mac
 
 In macOS Terminal, change to the project directory and run:
