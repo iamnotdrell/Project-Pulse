@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Project Pulse · The Living Economy</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/" aria-label="Project Pulse home"><span class="mark" aria-hidden="true">◈</span> PROJECT PULSE</a>
+    <nav aria-label="Workspace">
+      <button data-view="guide">How to use</button>
+      <button data-view="pulse" aria-current="page">Pulse</button>
+      <button data-view="mixer">Mixer</button>
+      <button data-view="butterfly">Butterfly</button>
+      <button data-view="data">Data Lab</button>
+    </nav>
+    <span class="mode" id="mode">Loading…</span>
+  </header>
+  <main>
+    <div class="intro">
+      <div><p class="eyebrow" id="section">MARKET INTELLIGENCE / 01</p><h1 id="title" tabindex="-1">The Living Economy<span>.</span></h1><p id="subtitle">Explore the AI and enterprise ecosystem through an adaptive electronic score.</p></div>
+      <div class="intro-actions">
+        <div class="counts"><b id="company-count">—</b> companies <i></i><b id="edge-count">—</b> documented links</div>
+        <div class="intro-buttons" id="intro-buttons">
+          <button class="action" id="try-butterfly" type="button" disabled>Try the NVIDIA disruption</button>
+          <button data-open-view="guide" type="button">Guided demo</button>
+        </div>
+      </div>
+    </div>
+    <p id="status" role="status"></p>
+    <section id="walkthrough" class="panel walkthrough" aria-labelledby="walkthrough-title" hidden>
+      <div class="walkthrough-header">
+        <p class="label" id="walkthrough-progress"></p>
+        <button id="close-walkthrough" type="button">Exit demo</button>
+      </div>
+      <h2 id="walkthrough-title"></h2>
+      <p id="walkthrough-cue" class="walkthrough-cue" role="status"></p>
+      <p id="walkthrough-feedback" role="status"></p>
+      <div class="walkthrough-actions">
+        <button id="walkthrough-back" type="button">Back</button>
+        <button id="walkthrough-skip" type="button" hidden>Skip audio</button>
+        <button id="walkthrough-next" class="action" type="button"></button>
+      </div>
+    </section>
+    <section class="panel guide" id="guide" hidden>
+      <section class="demo-entry" aria-labelledby="demo-title">
+        <h2 id="demo-title">Guided demo</h2>
+        <ol>
+          <li><strong>Pulse</strong><p>Compare NVIDIA and Microsoft and hear how company data changes the score.</p></li>
+          <li><strong>Mixer</strong><p>Generate an arrangement and watch the instruments play.</p></li>
+          <li><strong>Butterfly</strong><p>Simulate an AI chip disruption, compare Before and After, and trace the impact to an account.</p></li>
+        </ol>
+        <button id="start-walkthrough" class="action" type="button" disabled>Start guided demo</button>
+        <label class="demo-privacy"><input id="demo-hide-contacts" type="checkbox" checked> Hide individual contacts during the demo</label>
+      </section>
+      <ol>
+        <li><h2>Explore the network</h2><p>Open Pulse and pick a company. Its revenue, headcount and signals shape the mix in Generate mode.</p><button data-open-view="pulse">Open Pulse</button></li>
+        <li><h2>Build a sound</h2><p>Full loop plays a local recording. Generate selects drums, one-shots, and loops from the Drell library and builds a new arrangement from company data. Choose a genre or select Follow company.</p><button data-open-view="mixer">Open Mixer</button></li>
+        <li><h2>Play and inspect</h2><p>Choose Start audio. Switch between the Sequencer and Waveform views, then use each track’s volume, mute and solo controls.</p></li>
+        <li><h2>Run a scenario</h2><p>In Butterfly, choose an event and follow its estimated impact across the network and into the mix.</p><button data-open-view="butterfly">Open Butterfly</button></li>
+      </ol>
+      <section class="guide-features" aria-labelledby="guide-features-title">
+        <h2 id="guide-features-title">What does it do?</h2>
+        <div class="guide-feature-grid">
+          <article>
+            <h3>Pulse</h3>
+            <p>Explore companies by industry, name, or ticker. Select an account to see its metrics and modeled relationships. The arrangement translates revenue into bass weight, workforce into synth density, and buyer intent into filter movement when those fields are available.</p>
+            <figure><a href="/guide/pulse.jpg" aria-label="Open full-size Pulse screenshot"><img src="/guide/pulse.jpg" alt="Pulse sector map and the selected company’s metrics" width="1200" loading="lazy"></a><figcaption>Company network and data driving the arrangement</figcaption></figure>
+            <button type="button" data-open-view="pulse">Open Pulse</button>
+          </article>
+          <article>
+            <h3>Mixer</h3>
+            <p>Generate builds a kit and arranges hooks, breakdowns and fills. Switch between Sequencer and Waveforms to see what each track is playing.</p>
+            <figure><a href="/guide/mixer.jpg" aria-label="Open full-size Mixer screenshot"><img src="/guide/mixer.jpg" alt="Mixer with Generate and Full loop modes above the track sequencer" width="1200" loading="lazy"></a><figcaption>Playback modes, instrument tracks, and the visual display toggle</figcaption></figure>
+            <button type="button" data-open-view="mixer">Open Mixer</button>
+          </article>
+          <article>
+            <h3>Butterfly</h3>
+            <p>Run a hypothetical disruption or choose a preset. Select an affected account to see who to involve, what to verify, and when to propose a next step.</p>
+            <figure><a href="/guide/butterfly.jpg" aria-label="Open full-size Butterfly screenshot"><img src="/guide/butterfly.jpg" alt="Butterfly scenario settings and ranked results with paths and uncertainty" width="1200" loading="lazy"></a><figcaption>Scenario controls and the path behind each ranked account</figcaption></figure>
+            <button type="button" data-open-view="butterfly">Open Butterfly</button>
+          </article>
+          <article>
+            <h3>Data Lab</h3>
+            <p>Check ZoomInfo profile coverage, relationship sources, and the assumptions behind each scenario prediction.</p>
+            <figure><a href="/guide/data-lab.jpg" aria-label="Open full-size Data Lab screenshot"><img src="/guide/data-lab.jpg" alt="Data Lab with company data mode, ZoomInfo credits, relationship evidence, and uncertainty" width="1200" loading="lazy"></a><figcaption>Data provenance, credit activity, and modeling assumptions</figcaption></figure>
+            <button type="button" data-open-view="data">Open Data Lab</button>
+          </article>
+        </div>
+      </section>
+    </section>
+    <section class="panel" id="butterfly" hidden>
+      <div class="panel-head"><div><h2>Run a hypothetical event</h2><p>Trace the impact, then compare how one account sounds before and after.</p></div></div>
+      <div class="scenario-presets" aria-label="Example scenarios">
+        <button type="button" data-scenario="chip">AI chip disruption</button>
+        <button type="button" data-scenario="vehicle">Vehicle demand surge</button>
+        <button type="button" data-scenario="health">Medical device AI expansion</button>
+        <button type="button" id="custom-scenario-button" aria-expanded="false" aria-controls="custom-scenario">Custom scenario</button>
+      </div>
+      <form id="scenario">
+        <label>Origin company<select id="origin" name="origin"></select></label>
+        <label>Event template<select id="event" name="event"></select></label>
+        <label>Scenario severity <output for="magnitude">80%</output><input id="magnitude" name="magnitude" type="range" min="0" max="1" step=".05" value=".8"></label>
+        <label>Depth<select name="depth"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+        <label>Sensitivity <output for="uncertainty">35%</output><input id="uncertainty" name="uncertainty" type="range" min="0" max="1" step=".05" value=".35"></label>
+        <fieldset id="custom-scenario" class="custom-scenario" hidden disabled>
+          <legend>Custom scenario</legend>
+          <label>Scenario name<input id="scenario-title" name="title" type="text" maxlength="80" placeholder="e.g., Azure delays an AI region"></label>
+          <label>Impact direction<select name="direction"><option value="default">Use template</option><option value="downside">Downside</option><option value="upside">Upside</option></select></label>
+          <label>Relationship scope<select name="relationship"><option value="">All documented links</option></select></label>
+        </fieldset>
+        <button class="action" type="submit">Run scenario</button><button id="reset-scenario" type="button">Clear results</button>
+      </form>
+      <p id="scenario-status" role="status"></p>
+      <p id="scenario-run-summary" aria-live="polite" hidden></p>
+      <section id="scenario-decision" aria-labelledby="scenario-decision-title" hidden>
+        <div><p class="label">SELECTED ACCOUNT</p><h3 id="scenario-decision-title" tabindex="-1"></h3><p id="scenario-decision-next"></p></div>
+        <div class="brief-actions">
+          <button id="go-account-brief" class="action" type="button">Review action plan</button>
+          <button id="go-account-queue" type="button">See account queue</button>
+        </div>
+      </section>
+      <section id="scenario-audio" aria-labelledby="scenario-audio-title" hidden>
+        <div><h3 id="scenario-audio-title">Compare scenario audio</h3><p id="scenario-audio-company"></p></div>
+        <div class="scenario-audio-controls" role="group" aria-label="Compare scenario audio">
+          <button id="scenario-before" type="button" aria-pressed="false" aria-describedby="scenario-audio-state"><strong>Play Before</strong><span>Company baseline</span></button>
+          <button id="scenario-after" type="button" aria-pressed="false" aria-describedby="scenario-audio-state"><strong>Play After</strong><span>Modeled scenario</span></button>
+          <button id="scenario-audio-stop" type="button" disabled>Stop audio</button>
+        </div>
+        <p id="scenario-audio-state" role="status"></p>
+        <p id="scenario-audio-detail"></p>
+      </section>
+      <section id="account-brief" aria-labelledby="account-brief-title" hidden></section>
+      <div id="scenario-triage" class="scenario-triage" hidden>
+        <div><h3 id="scenario-queue-title" tabindex="-1">Account queue</h3><p id="scenario-queue-summary"></p></div>
+        <label>Show accounts<select id="scenario-queue-filter">
+          <option value="all">All affected</option>
+          <option value="validate">Validate this week</option>
+          <option value="downside">Downside</option>
+          <option value="upside">Upside</option>
+        </select></label>
+      </div>
+      <div id="results"></div>
+    </section>
+    <section id="network-panel">
+      <div class="map panel">
+        <div class="panel-head"><div><h2 id="network-title" tabindex="-1">Corporate network</h2><p id="network-subtitle">Select an account to explore its data and hear its mix in Generate mode.</p></div>
+          <div class="filters">
+            <label><span>Industry</span><select id="industry"><option value="">All industries</option></select></label>
+            <label><span>Search</span><input type="search" id="company-search" placeholder="Name or ticker"></label>
+            <label><span>Company</span><select id="company"></select></label>
+          </div>
+        </div>
+        <svg id="graph" viewBox="0 0 800 440" aria-label="Interactive corporate network"></svg>
+        <div class="legend">
+          <span id="graph-caption" aria-live="polite"></span>
+          <span id="relationship-key" class="edge-note">Lines show documented relationships</span>
+          <span id="impact-key" class="impact-key" hidden>
+            <span class="legend-downside">Downside</span><span class="legend-upside">Upside</span>
+            <span>Darker, thicker lines show larger modeled impacts</span>
+          </span>
+          <button id="map-link-scope" type="button" aria-pressed="false">All links</button>
+          <button id="scenario-path-scope" type="button" aria-pressed="false" hidden>All modeled paths</button>
+          <button id="clear-map-path" type="button" hidden>Back to scenario map</button>
+          <button id="return-account-brief" type="button" hidden>Return to action plan</button>
+        </div>
+      </div>
+      <aside class="panel company-detail" id="detail"></aside>
+    </section>
+    <section class="panel mapping" id="mapping"></section>
+    <section class="panel mapping extra" id="context"><div class="context-grid"><div><h2>Signal activity</h2><div id="signals"></div></div><div><label>Compare with<select id="compare"><option value="">Choose a company</option></select></label><div id="comparison"></div></div></div></section>
+    <section class="panel" id="mixer" hidden>
+      <div class="panel-head">
+        <div><h2>Arrangement</h2><p id="mix-description">Company signals shape the generated tracks.</p><p id="phrase-position" hidden></p></div>
+        <div class="mix-view" role="group" aria-label="Mixer display">
+          <button id="step-view" type="button" aria-pressed="true">Sequencer</button>
+          <button id="wave-view" type="button" aria-pressed="false">Waveforms</button>
+        </div>
+      </div>
+      <div class="mix-mode-picker" role="group" aria-label="Playback mode">
+        <button id="full-mode" type="button" aria-pressed="false"><strong>Full loop</strong><span>Play a local recording as one track</span></button>
+        <button id="generate-mode" type="button" aria-pressed="true"><strong>Generate</strong><span>Build a new arrangement from the sample library</span></button>
+      </div>
+      <div class="mix-controls">
+        <label>Genre<select id="mix-genre"><option value="">Follow company</option></select></label>
+        <label id="recipe-control">Arrangement recipe<select id="mix-recipe"></select></label>
+        <label id="pack-control">Sound palette<select id="mix-pack"><option value="">Default palette</option></select></label>
+        <label id="loop-control" hidden>Loop recording<select id="mix-loop"></select></label>
+        <div id="seed-control" class="variation-controls">
+          <label class="seed">Variation seed <input id="seed" type="number" min="0" max="2147483647" value="42"></label>
+          <button id="new-take" type="button">New take</button>
+        </div>
+      </div>
+      <div id="mix-tracks"></div>
+    </section>
+    <section class="panel" id="data" hidden><div class="panel-head"><div><h2>Data provenance</h2><p>Provider access and simulation assumptions.</p></div></div><div id="diagnostics"></div></section>
+  </main>
+  <dialog id="research-dialog" aria-labelledby="research-title">
+    <div class="research-header">
+      <div><p class="label">ZoomInfo Account Research</p><h2 id="research-title">Account research</h2></div>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+    <p id="research-status" role="status"></p>
+    <section id="research-brief" aria-label="Saved research brief"></section>
+    <p id="research-credit-note"></p>
+    <form id="connect-account-research" hidden autocomplete="off">
+      <label>ZoomInfo client ID<input name="clientId" required maxlength="200" autocomplete="off"></label>
+      <label>ZoomInfo client secret<input name="clientSecret" type="password" required maxlength="1024" autocomplete="off"></label>
+      <button class="action" type="submit">Connect ZoomInfo</button>
+    </form>
+    <label id="research-question-label" hidden>Research question (optional)
+      <textarea id="research-question" maxlength="600" rows="3" placeholder="What changed, and who should we speak with?"></textarea>
+    </label>
+    <button id="run-account-research" class="action" type="button" hidden disabled>Run research with AI credits</button>
+  </dialog>
+  <footer>
+    <button class="action play" id="play" aria-pressed="false">▶ Start audio</button>
+    <div class="transport"><strong id="genre">—</strong><span id="tempo">—</span><span id="transport-account" hidden></span></div>
+    <div id="meter" aria-hidden="true"></div>
+    <div class="transport audio-credit"><strong>Audio direction by Drell</strong><span>Demos available upon request</span></div>
+    <label>Intensity<input id="intensity" aria-label="Musical intensity" type="range" min="0" max="1" step=".01" value=".72"></label>
+    <label>Master<input id="master" aria-label="Master volume" type="range" min="0" max="1" step=".01" value=".72"></label>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,10 @@
+.venv/
+.env
+.private/
+__pycache__/
+*.pyc
+.DS_Store
+*.wav
+*.mp3
+screenshot1.app
+web/guide/*.jpg
