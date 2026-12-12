@@ -178,13 +178,18 @@ class RouteTests(unittest.TestCase):
                 audio.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
                 audio.writeframes(bytes(8000 * 2 * 5))
             instrument = {"id": "test", "genre": "House", "role": "kick"}
+            unsupported = {**instrument, "id": "unsupported"}
+            invalid_wav = root / "unsupported.wav"
+            invalid_wav.write_bytes(b"not a WAV")
             with patch("app.catalog", return_value={}), patch("app.playback_bank", return_value={}), \
-                 patch("app.available_instruments", return_value=[instrument]), \
-                 patch("app.instrument_library", return_value={"test": {**instrument, "path": wav}}):
+                 patch("app.available_instruments", return_value=[instrument, unsupported]), \
+                 patch("app.instrument_library", return_value={"test": {**instrument, "path": wav},
+                       "unsupported": {**unsupported, "path": invalid_wav}}):
                 local = get("/sample/instrument/test")
                 self.assertEqual(local[0], 200)
-                count, size = export_audio_cache(root / "cache")
-                self.assertEqual((count, size), (1, len(local[1])))
+                self.assertEqual(get("/sample/instrument/unsupported")[0], 404)
+                count, size, unavailable = export_audio_cache(root / "cache")
+                self.assertEqual((count, size, unavailable), (1, len(local[1]), 1))
             wav.unlink()
             cache = load_audio_cache(root / "cache")
             code, payload = get("/api/state", fixture_only=True, audio_cache=cache)
@@ -192,9 +197,10 @@ class RouteTests(unittest.TestCase):
             state = json.loads(payload)
             self.assertTrue(state["cachedAudio"])
             self.assertEqual(state["companies"], FIXTURE["companies"])
-            self.assertEqual(state["instruments"], [instrument])
+            self.assertEqual(state["instruments"], [instrument, unsupported])
             self.assertEqual(get("/sample/instrument/test", fixture_only=True, audio_cache=cache), local)
             self.assertEqual(get("/sample/instrument/unknown", fixture_only=True, audio_cache=cache)[0], 404)
+            self.assertEqual(get("/sample/instrument/unsupported", fixture_only=True, audio_cache=cache)[0], 404)
 
     def test_review_mode_uses_fixtures_even_when_private_services_are_configured(self):
         blocked = ("read_json", "credit_report", "catalog", "playback_bank", "available_instruments",

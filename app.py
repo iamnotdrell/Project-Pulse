@@ -240,17 +240,26 @@ def export_audio_cache(destination):
         def write_clip(slot):
             try:
                 payload = audio_payload(*sample_source(slot))
-            except (OSError, EOFError, wave.Error) as error:
+            except (EOFError, wave.Error):
+                # The original playback route cannot serve these WAV encodings either.
+                return None
+            except OSError as error:
                 raise ValueError(f"Could not export playback slot {slot}.") from error
             (staging / cache_filename(slot)).write_bytes(payload)
             return len(payload)
 
         with ThreadPoolExecutor(max_workers=24) as workers:
-            total_bytes = sum(workers.map(write_clip, slots))
+            sizes = dict(zip(slots, workers.map(write_clip, slots)))
+        playable = [slot for slot, size in sizes.items() if size is not None]
+        unavailable = [slot for slot, size in sizes.items() if size is None]
+        total_bytes = sum(sizes[slot] for slot in playable)
+        if not playable:
+            raise ValueError("No clips from the library can be played.")
         (staging / "manifest.json").write_text(json.dumps(
-            {"version": 1, "state": state, "slots": slots, "bytes": total_bytes}, allow_nan=False))
+            {"version": 1, "state": state, "slots": playable, "unavailable": unavailable,
+             "bytes": total_bytes}, allow_nan=False))
         staging.rename(destination)
-    return len(slots), total_bytes
+    return len(playable), total_bytes, len(unavailable)
 
 
 def load_audio_cache(directory):
@@ -461,8 +470,10 @@ if __name__ == "__main__":
         parser.error("--audio-cache requires --review")
     try:
         if args.export_audio:
-            count, size = export_audio_cache(args.export_audio)
+            count, size, unavailable = export_audio_cache(args.export_audio)
             print(f"Exported {count} playback routes ({size:,} bytes) to {args.export_audio}")
+            if unavailable:
+                print(f"{unavailable} WAVs also unavailable through the original local playback routes.")
             raise SystemExit(0)
         audio_cache = load_audio_cache(args.audio_cache) if args.audio_cache else None
     except (OSError, ValueError, KeyError, TypeError) as error:
