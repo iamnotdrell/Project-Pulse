@@ -222,8 +222,8 @@ def sample_source(slot):
     return (legacy[0] if legacy else None), None, 16, None
 
 
-def cache_filename(slot):
-    return sha256(slot.encode()).hexdigest() + ".wav"
+def cache_filename(slot, extension=".wav"):
+    return sha256(slot.encode()).hexdigest() + extension
 
 
 def export_audio_cache(destination):
@@ -269,7 +269,10 @@ def load_audio_cache(directory):
     manifest = json.loads((directory / "manifest.json").read_text())
     if manifest.get("version") != 1:
         raise ValueError("Unsupported audio cache version.")
-    slots = {slot: directory / cache_filename(slot) for slot in manifest["slots"]}
+    extension = manifest.get("extension", ".wav")
+    if extension not in {".wav", ".m4a"}:
+        raise ValueError("Unsupported audio cache format.")
+    slots = {slot: directory / cache_filename(slot, extension) for slot in manifest["slots"]}
     if not slots or any(not asset.is_file() for asset in slots.values()):
         raise ValueError("Audio cache is incomplete. Restore or rebuild the cache.")
     return manifest["state"], slots
@@ -442,10 +445,13 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("/sample/"):
             slot = path.removeprefix("/sample/")
             cache = getattr(self.server, "audio_cache", None)
+            content_type = "audio/wav"
             try:
                 if cache:
                     sample = cache[1].get(slot)
                     audio = sample.read_bytes() if sample else None
+                    if sample and sample.suffix == ".m4a":
+                        content_type = "audio/mp4"
                 elif self.fixture_only:
                     audio = None
                 else:
@@ -456,7 +462,7 @@ class Handler(BaseHTTPRequestHandler):
             if audio is None:
                 self.json({"error": "Audio unavailable"}, 404)
                 return
-            self.respond(audio, "audio/wav")
+            self.respond(audio, content_type)
         else:
             self.json({"error": "Not found"}, 404)
 

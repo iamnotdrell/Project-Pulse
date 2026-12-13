@@ -20,12 +20,25 @@ The review demo’s scenario, map, and Before/After playback have been checked i
 
 ### Review with the complete Drell playback cache
 
+The private [Drell audio release](https://github.com/iamnotdrell/Project-Pulse/releases/tag/drell-audio-v1) provides the full playback catalog as an AAC archive. Download `drell-aac-v1.zip` with an account that has repository access, then run these commands from the checkout.
+
+```sh
+python3 -m zipfile -e /path/to/drell-aac-v1.zip .private
+python3 app.py --review --audio-cache .private/drell-aac-v1
+```
+
+The full cache enables full loops, adaptive generation, and per-track mixing. The standard review command runs immediately with the three finished Drell mixes and built-in instruments.
+
+### Build a cache from local samples
+
 On the machine with the sample library, set `PULSE_SAMPLE_ROOT` as described below and export to a new directory.
 
 ```sh
 python3 app.py --export-audio .private/demo-audio-v1
 python3 app.py --review --audio-cache .private/demo-audio-v1
 ```
+
+If FFmpeg is installed, `python3 compress_audio.py .private/demo-audio-v1 .private/drell-aac-v1` makes a smaller AAC copy with the same catalog and playback routes. FFmpeg is only needed for encoding.
 
 The cache contains every WAV clip the local playback routes can serve and the ordered audio catalog used for seeded selection. It contains the exact PCM frames delivered by the local server. An extracted cache also works on a machine without the original sample library. Use the same cache without `--review` to keep your workspace's ZoomInfo metrics and seeded arrangements. Review mode uses illustrative company metrics, which can produce different generated arrangements.
 

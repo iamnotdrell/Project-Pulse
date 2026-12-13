@@ -219,6 +219,20 @@ class RouteTests(unittest.TestCase):
             self.assertEqual(get("/sample/instrument/unknown", fixture_only=True, audio_cache=cache)[0], 404)
             self.assertEqual(get("/sample/instrument/unsupported", fixture_only=True, audio_cache=cache)[0], 404)
 
+    def test_review_loads_compact_audio_cache(self):
+        import hashlib
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            slot = "house-1/full"
+            (root / "manifest.json").write_text(json.dumps({
+                "version": 1, "extension": ".m4a", "slots": [slot], "state": {},
+            }))
+            (root / (hashlib.sha256(slot.encode()).hexdigest() + ".m4a")).write_bytes(b"cache payload")
+            cache = load_audio_cache(root)
+            self.assertEqual(get("/sample/" + slot, fixture_only=True, audio_cache=cache),
+                             (200, b"cache payload"))
+
     def test_review_mode_uses_fixtures_even_when_private_services_are_configured(self):
         blocked = ("read_json", "credit_report", "catalog", "playback_bank", "available_instruments",
                    "instrument_library", "saved_brief", "oauth_sign_in")
