@@ -10,7 +10,7 @@ Project Pulse turns company intelligence into an adaptive electronic arrangement
 
 [![Project Pulse submission demo preview](docs/demo-preview.jpg)](https://github.com/iamnotdrell/Project-Pulse/releases/download/project-pulse-demo-v1/Project-Pulse-Demo-Corrected.mp4)
 
-[Download the 2:11 narrated MP4](https://github.com/iamnotdrell/Project-Pulse/releases/download/project-pulse-demo-v1/Project-Pulse-Demo-Corrected.mp4) to see Pulse, Butterfly, and Mixer in action and hear the Drell arrangements. Repository access is required.
+[Download the 2:11 narrated MP4](https://github.com/iamnotdrell/Project-Pulse/releases/download/project-pulse-demo-v1/Project-Pulse-Demo-Corrected.mp4) to see Pulse, Butterfly, and Mixer in action and hear the Drell arrangements.
 
 ### Run it locally
 
@@ -28,7 +28,7 @@ The review demo’s scenario, map, and Before/After playback have been checked i
 
 ### Review with the complete Drell playback cache
 
-The private [Drell audio release](https://github.com/iamnotdrell/Project-Pulse/releases/tag/drell-audio-v1) provides the full playback catalog as an AAC archive. Download `drell-aac-v1.zip` with an account that has repository access, then run these commands from the checkout.
+The [Drell audio release](https://github.com/iamnotdrell/Project-Pulse/releases/tag/drell-audio-v1) provides the full playback catalog as an AAC archive. Download `drell-aac-v1.zip`, then run these commands from the checkout.
 
 ```sh
 python3 -m zipfile -e /path/to/drell-aac-v1.zip .private
