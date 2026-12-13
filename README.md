@@ -14,6 +14,8 @@ python3 app.py --review
 
 Open the address printed in Terminal and select **Try the NVIDIA disruption**. Review the Microsoft action plan, compare the audio, and use **Show path on map** to trace the evidence. **Guided demo** walks through the full app, including the mixer. Review mode uses illustrative company metrics, public relationship sources, and built-in instruments. It excludes local sample packs, private ZoomInfo snapshots, and credit-consuming research.
 
+The review demo’s scenario, map, and Before/After playback have been checked in desktop Safari, Chrome, and Firefox.
+
 ### Review with the complete Drell playback cache
 
 On the machine with the sample library, set `PULSE_SAMPLE_ROOT` as described below and export to a new directory.
@@ -36,7 +38,7 @@ python3 -m venv .venv
 .venv/bin/python app.py
 ```
 
-Open [http://127.0.0.1:8765](http://127.0.0.1:8765) in Safari. Open **How to use** to start the guided demo, or select **Start audio** to play immediately. The fixture includes 50 companies across six industries and needs Python 3.11 or later. Search by company name or ticker in Pulse, or start with a preset in Butterfly. Node is only used for development checks.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765) in your browser. Open **How to use** to start the guided demo, or select **Start audio** to play immediately. The fixture includes 50 companies across six industries and needs Python 3.11 or later. Search by company name or ticker in Pulse, or start with a preset in Butterfly. Node is only used for development checks.
 
 ### Use the Drell library
 
