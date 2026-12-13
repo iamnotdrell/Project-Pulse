@@ -5,6 +5,9 @@ __pycache__/
 *.pyc
 .DS_Store
 *.wav
+!web/recordings/nvidia.wav
+!web/recordings/microsoft-before.wav
+!web/recordings/microsoft-after.wav
 *.mp3
 screenshot1.app
 web/guide/*.jpg

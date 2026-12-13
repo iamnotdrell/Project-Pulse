@@ -33,6 +33,9 @@ RESEARCH_CONNECT_LOCK = Lock()
 ASSETS = {"/": "index.html", "/style.css": "style.css", "/app.js": "app.js", "/audio.js": "audio.js",
           "/network.js": "network.js"}
 ASSETS.update({f"/guide/{name}.jpg": f"guide/{name}.jpg" for name in ("pulse", "mixer", "butterfly", "data-lab")})
+ASSETS.update({f"/sample/rendered/{name}": f"recordings/{name}.wav"
+               for name in ("nvidia", "microsoft-before", "microsoft-after")})
+ASSETS["/recordings/manifest.json"] = "recordings/manifest.json"
 
 
 def peak_buyer_intent(account):

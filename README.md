@@ -12,7 +12,9 @@ From the project directory, launch with Python 3.11 or later.
 python3 app.py --review
 ```
 
-Open the address printed in Terminal and select **Try the NVIDIA disruption**. Review the Microsoft action plan, compare the audio, and use **Show path on map** to trace the evidence. **Guided demo** walks through the full app, including the mixer. Review mode uses illustrative company metrics, public relationship sources, and built-in instruments. It excludes local sample packs, private ZoomInfo snapshots, and credit-consuming research.
+Open the address printed in Terminal and select **Try the NVIDIA disruption**. Review the Microsoft action plan, compare the audio, and use **Show path on map** to trace the evidence. **Guided demo** walks through the full app, including the mixer. Review mode uses illustrative company metrics and public relationship sources. It includes finished Drell stereo mixes for NVIDIA and Microsoft and uses built-in instruments for other takes. It excludes local sample packs, private ZoomInfo snapshots, and credit-consuming research.
+
+At the default mixer settings, the featured mixes show their individual instrument timelines and the combined waveform. Master controls the stereo mix. Choose another genre, recipe, intensity, or seed to generate a new take with built-in instruments. The NVIDIA disruption preset has a matched Microsoft Before/After pair that switches at the next bar.
 
 The review demo’s scenario, map, and Before/After playback have been checked in desktop Safari, Chrome, and Firefox.
 

@@ -55,6 +55,7 @@ let demoIndex = -1;
 let highlightedDemoControl;
 let demoHidesContacts = false;
 let state;
+let recordings = {};
 let selected = 'nvda';
 const fixtureSignals = {
   nvda: [['Dec 8', 'AI infrastructure buyer interest'], ['Dec 4', 'Data center expansion activity']],
@@ -110,15 +111,26 @@ function setOptions(element, items) {
 
 function plan() {
   const comparison = view === 'butterfly' ? scenarioAudio : null;
-  return arrangement(state.companies.find((company) => company.id === selected),
-    Number($('intensity').value), comparison === 'after' ? impact : 0, Number($('seed').value), {
+  const intensity = Number($('intensity').value);
+  const seed = Number($('seed').value);
+  const recipe = Number($('mix-recipe').value);
+  const synth = arrangement(state.companies.find((company) => company.id === selected),
+    intensity, comparison === 'after' ? impact : 0, seed, {
       genre: comparison ? generatedGenre : $('mix-genre').value,
       pack: comparison ? undefined : state.packs.find(({ id }) => id === $(fullLoopMode ? 'mix-loop' : 'mix-pack').value),
-      recipe: Number($('mix-recipe').value),
+      recipe,
       full: !comparison && fullLoopMode,
       library: comparison || (!fullLoopMode && $('mix-pack').value === 'adaptive') ? state.instruments : undefined,
       comparison,
     });
+  if (seed !== 42 || recipe !== 0 || intensity !== 0.72 || $('mix-genre').value) return synth;
+  const originalDisruption = scenarioOrigin === 'nvda' && scenarioEvent === 'Technology disruption' &&
+    impact === recordings['microsoft-after']?.impact;
+  const recording = selected === 'nvda' && !comparison ? recordings.nvidia
+    : selected === 'msft' && (!comparison || originalDisruption)
+      ? recordings[comparison === 'after' ? 'microsoft-after' : 'microsoft-before'] : null;
+  return recording ? { ...synth, bpm: recording.bpm, key: recording.key, genre: recording.genre,
+    recording, full: false, generation: null } : synth;
 }
 
 function renderGraph(focusId) {
@@ -616,14 +628,18 @@ function renderTransport(current) {
   const sampledDrums = !current.full && current.stems.includes('drums');
   $('genre').textContent = current.genre;
   $('tempo').textContent = current.bpm + ' BPM · ' + current.key;
-  $('mix-description').textContent = current.full
+  $('mix-description').textContent = current.recording
+    ? 'Drell stereo mix · Instrument timeline · Adjust overall volume with Master.'
+    : current.full
     ? current.pack.label + ' plays as one track.'
     : current.generation
       ? [current.style?.name, ...[...new Set(Object.values(current.generation.assets).filter(Boolean)
         .map(({ pack }) => pack.replace(/\s*-\s*Zenhiser$/, '')))].slice(0, 3)].join(' · ')
       : [current.pack?.label, current.style?.name, 'Company signals shape the mix.'].filter(Boolean).join(' · ');
-  $('phrase-position').hidden = current.full || (!current.stems.length && !current.generation);
+  $('phrase-position').hidden = current.full || (!current.stems.length && !current.generation && !current.recording);
   $('mix-tracks').classList.toggle('full-loop', current.full);
+  $('mix-tracks').classList.toggle('recorded-mix', Boolean(current.recording));
+  $('mix-tracks').querySelectorAll('[data-track]').forEach((control) => { control.disabled = Boolean(current.recording); });
   const [kick, percussion] = $('mix-tracks').children;
   kick.hidden = sampledDrums;
   const drumLabel = sampledDrums ? 'Drum groove' : 'Percussion';
@@ -633,8 +649,8 @@ function renderTransport(current) {
   for (const button of percussion.querySelectorAll('button')) {
     button.setAttribute('aria-label', (button.dataset.level === 'mute' ? 'Mute ' : 'Solo ') + drumLabel);
   }
-  $('mapping').hidden = current.full || ['data', 'guide'].includes(view);
-  if (!current.full) renderMapping(current);
+  $('mapping').hidden = current.full || Boolean(current.recording) || ['data', 'guide'].includes(view);
+  if (!current.full && !current.recording) renderMapping(current);
   if (!active) renderSteps(-1, 0, stepsFor(current, 0));
   renderScenarioAudio(current);
 }
@@ -642,13 +658,14 @@ function renderTransport(current) {
 function renderSteps(step, bar, pattern, elapsedBars = 0) {
   const phrase = $('phrase-position');
   if (!phrase.hidden && step <= 0) {
+    const generated = playback.plan?.generation || playback.plan?.recording;
     const part = elapsedBars % 8;
-    const section = playback.plan?.generation
+    const section = generated
       ? (elapsedBars % 16 < 8
         ? ['Intro', 'Build', 'Hook', 'Hook', 'Hook', 'Hook', 'Breakdown', 'Turnaround'][part]
         : ['Reprise', 'Build', 'Second hook', 'Second hook', 'Second hook', 'Fill', 'Breakdown', 'Turnaround'][part])
       : stemSection(elapsedBars).label;
-    const length = playback.plan?.generation ? 16 : 8;
+    const length = generated ? 16 : 8;
     phrase.textContent = section + ' · Bar ' + (elapsedBars % length + 1) + ' of ' + length;
   }
   sequence.forEach((row, track) => row.forEach((cell, index) => {
@@ -768,7 +785,11 @@ async function changeSound() {
     if (version !== audioSelection) return;
   }
   soundLoading = false;
-  playback.update(next);
+  try { playback.update(next); }
+  catch {
+    $('status').textContent = 'The recorded mix could not load. Try starting playback again.';
+    return;
+  }
   if (next.comparison) renderScenarioAudio();
 }
 
@@ -825,7 +846,8 @@ async function showDiagnostics() {
           ' companies. Follow a Butterfly path to see the public disclosure at each hop.'],
         ['Scenario model', 'Exposure uses a relative scale from −100 to +100. The score estimates how strongly a hypothetical event could travel along the documented path. The sensitivity band varies assumed transmission.'],
         ['Audio', (data.cachedAudio ? 'The Drell playback cache supplies full loops, kits, and instruments.' :
-          'Built-in sounds translate company metrics into an arrangement.') + ' Before and After share a tempo, key and seed.'],
+          recordings.nvidia ? 'The featured NVIDIA and Microsoft mixes were rendered with Drell sounds. Other takes use built-in instruments.' :
+            'Built-in sounds translate company metrics into an arrangement.') + ' Before and After share a tempo, key and seed.'],
       ];
       renderDiagnostics(rows);
       return;
@@ -928,7 +950,8 @@ function showView(next) {
     ? 'Select an affected company to review the path and its action plan.'
     : 'Select an account to explore its data and hear its mix in Generate mode.';
   $('network-panel').hidden = !['pulse', 'butterfly'].includes(view);
-  $('mapping').hidden = ['data', 'guide'].includes(view) || (playback.timer ? playback.plan.full : plan().full);
+  const current = playback.timer ? playback.plan : plan();
+  $('mapping').hidden = ['data', 'guide'].includes(view) || current.full || Boolean(current.recording);
   $('context').hidden = view !== 'pulse';
   for (const id of ['guide', 'mixer', 'butterfly', 'data']) $(id).hidden = view !== id;
   document.querySelectorAll('[data-view]').forEach((button) => {
@@ -1479,6 +1502,9 @@ function wireEvents() {
 async function start() {
   try {
     state = await request('/api/state');
+    if (state.reviewMode && !state.cachedAudio) {
+      recordings = await request('/recordings/manifest.json').catch(() => ({}));
+    }
     if (!Array.isArray(state.relationshipTypes)) {
       state.edges = [];
       $('status').textContent = 'Restart the local Project Pulse server to load the documented network and new scenario controls.';

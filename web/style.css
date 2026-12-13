@@ -11,6 +11,10 @@
 .mix-mode-picker button span{color:var(--muted);font-size:11px;font-weight:400}
 .mix-mode-picker button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:#fff0f2}
 .mix-mode-picker button:disabled{opacity:.5;cursor:default}
+.recorded-mix .track{grid-template-columns:120px minmax(0,1fr)}
+.recorded-mix .track [data-track]{display:none}
+#mix-tracks.recorded-mix.wave-view .track:not(:last-child){display:none}
+#mix-tracks.recorded-mix.wave-view .track:last-child{display:grid}
 @media(max-width:420px){.mix-mode-picker{grid-template-columns:1fr}}
 .filters{flex-wrap:wrap}.filters input[type=search]{width:128px;max-width:100%;color:inherit;background:#f7f9fc;border:1px solid var(--border);border-radius:6px;padding:.55rem .7rem}.sector-area rect{fill:#f1f4f9;stroke:#d2dbe7}.sector-area text{fill:var(--sector);font:700 12px ui-monospace,monospace;letter-spacing:.025em}.sector-area.muted{opacity:.4}.node text{font-size:11px}.network-line{pointer-events:none}.network-line:not(.near):not(.hot){opacity:.45}
 @media(max-width:630px){.map{overflow-x:auto}#graph{min-width:570px}}

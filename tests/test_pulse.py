@@ -170,6 +170,23 @@ class ScenarioTests(unittest.TestCase):
 
 
 class RouteTests(unittest.TestCase):
+    def test_review_serves_matched_stereo_arrangements(self):
+        code, body = get("/recordings/manifest.json", fixture_only=True)
+        self.assertEqual(code, 200)
+        mixes = json.loads(body)
+        self.assertEqual(set(mixes), {"nvidia", "microsoft-before", "microsoft-after"})
+        before, after = (mixes[f"microsoft-{mode}"] for mode in ("before", "after"))
+        self.assertEqual((before["bpm"], before["key"]), (after["bpm"], after["key"]))
+        self.assertNotEqual(before["patterns"], after["patterns"])
+        for name, mix in mixes.items():
+            with self.subTest(mix=name):
+                code, content = get(f"/sample/rendered/{name}", fixture_only=True)
+                self.assertEqual(code, 200)
+                with wave.open(BytesIO(content), "rb") as audio:
+                    self.assertEqual(audio.getnchannels(), 2)
+                    duration = len(mix["patterns"]) * 240 / mix["bpm"]
+                    self.assertAlmostEqual(audio.getnframes() / audio.getframerate(), duration, places=4)
+
     def test_review_audio_cache_preserves_playback_inputs(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

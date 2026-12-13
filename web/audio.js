@@ -297,6 +297,7 @@ export function arrangement(company, intensity, impact, seed, { genre, pack, rec
 }
 
 export function stepsFor(plan, bar) {
+  if (plan.recording) return plan.recording.patterns[bar % plan.recording.patterns.length];
   const change = bar % 4 === 3;
   const accents = (plan.density ?? 0) * plan.intensity + Math.abs(plan.impact) * 0.26 > 0.4;
   if (plan.full) return [[], [], [], [], [], Math.abs(plan.impact) > 0.01 ? [12] : [], [0]];
@@ -325,47 +326,51 @@ export class Playback {
     this.levels = tracks.map(() => ({ volume: 0.8, mute: false, solo: false }));
   }
 
+  connectGraph() {
+    this.output = this.context.createGain();
+    this.output.gain.value = 0;
+    const limiter = this.context.createWaveShaper();
+    limiter.curve = Float32Array.from({ length: 4097 }, (_, i) =>
+      0.96 * Math.tanh((i / 2048 - 1) * 1.05) / Math.tanh(1.05));
+    limiter.oversample = '2x';
+    limiter.connect(this.output).connect(this.context.destination);
+    const compressor = this.context.createDynamicsCompressor();
+    compressor.threshold.value = -16;
+    compressor.knee.value = 18;
+    compressor.ratio.value = 3;
+    compressor.attack.value = 0.009;
+    compressor.release.value = 0.16;
+    compressor.connect(limiter);
+    this.analysers = tracks.map(() => {
+      const analyser = this.context.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.connect(compressor);
+      return analyser;
+    });
+    this.channels = this.analysers.map((analyser) => {
+      const gain = this.context.createGain();
+      gain.connect(analyser);
+      return gain;
+    });
+    this.ducking = Object.fromEntries([2, 3].map((track) => {
+      const gain = this.context.createGain();
+      gain.connect(this.channels[track]);
+      return [track, gain];
+    }));
+    this.noise = this.context.createBuffer(1, this.context.sampleRate, this.context.sampleRate);
+    let state = 17;
+    this.noise.getChannelData(0).forEach((_, index, data) => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      data[index] = state / 2147483648 - 1;
+    });
+  }
+
   async start(plan, localAudio) {
     if (!this.context) {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) throw new Error('Web Audio is unavailable');
       this.context = new Context();
-      this.output = this.context.createGain();
-      this.output.gain.value = 0;
-      const limiter = this.context.createWaveShaper();
-      limiter.curve = Float32Array.from({ length: 4097 }, (_, i) =>
-        0.96 * Math.tanh((i / 2048 - 1) * 1.05) / Math.tanh(1.05));
-      limiter.oversample = '2x';
-      limiter.connect(this.output).connect(this.context.destination);
-      const compressor = this.context.createDynamicsCompressor();
-      compressor.threshold.value = -16;
-      compressor.knee.value = 18;
-      compressor.ratio.value = 3;
-      compressor.attack.value = 0.009;
-      compressor.release.value = 0.16;
-      compressor.connect(limiter);
-      this.analysers = tracks.map(() => {
-        const analyser = this.context.createAnalyser();
-        analyser.fftSize = 1024;
-        analyser.connect(compressor);
-        return analyser;
-      });
-      this.channels = this.analysers.map((analyser) => {
-        const gain = this.context.createGain();
-        gain.connect(analyser);
-        return gain;
-      });
-      this.ducking = Object.fromEntries([2, 3].map((track) => {
-        const gain = this.context.createGain();
-        gain.connect(this.channels[track]);
-        return [track, gain];
-      }));
-      this.noise = this.context.createBuffer(1, this.context.sampleRate, this.context.sampleRate);
-      let state = 17;
-      this.noise.getChannelData(0).forEach((_, index, data) => {
-        state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-        data[index] = state / 2147483648 - 1;
-      });
+      this.connectGraph();
     }
     // Invoke resume before any sample request to preserve the browser user gesture.
     await this.context.resume();
@@ -385,7 +390,7 @@ export class Playback {
   async prepare(plan, localAudio) {
     const generatedSlots = (mix) => Object.values(mix?.generation?.assets ?? {}).filter(Boolean)
       .map(({ id }) => 'instrument/' + id);
-    const slots = plan.generation ? generatedSlots(plan) : plan.pack
+    const slots = plan.recording ? ['rendered/' + plan.recording.id] : plan.generation ? generatedSlots(plan) : plan.pack
       ? (plan.full ? ['full'] : (plan.pack.roles ?? packSlots).filter((role) => role !== 'full'))
         .map((role) => plan.pack.id + '/' + role)
       : localAudio && plan.motif ? audioSlots : [];
@@ -415,6 +420,10 @@ export class Playback {
   }
 
   playablePlan(plan) {
+    if (plan.recording) {
+      if (!this.samples['rendered/' + plan.recording.id]) throw new Error('Recorded mix unavailable');
+      return plan;
+    }
     if (plan.generation) {
       const assets = Object.fromEntries(Object.entries(plan.generation.assets).filter(([, asset]) => {
         const buffer = asset && this.samples['instrument/' + asset.id];
@@ -431,7 +440,7 @@ export class Playback {
   }
 
   waveform(track, data) {
-    const analyser = this.analysers?.[track];
+    const analyser = this.plan?.recording ? (track === 6 ? this.recordedAnalyser : null) : this.analysers?.[track];
     if (this.timer && analyser) analyser.getFloatTimeDomainData(data);
     else data.fill(0);
   }
@@ -456,6 +465,7 @@ export class Playback {
     clearInterval(this.timer);
     this.timer = null;
     this.output?.gain.setTargetAtTime(0, this.context.currentTime, 0.015);
+    this.switchRecording(null, 0, this.context.currentTime);
     for (const { gain } of Object.values(this.ducking ?? {})) {
       gain.cancelScheduledValues(this.context.currentTime);
       gain.setValueAtTime(1, this.context.currentTime);
@@ -516,6 +526,37 @@ export class Playback {
     }
   }
 
+  scheduleArrangement(plan, bar, step, pattern, time) {
+    for (const { track, delay, settings } of arrangedVoices(plan, bar, step, pattern, this.samples)) {
+      if (track === 0) this.duckForKick(time + delay, plan);
+      this.voice(track, time + delay, { ...settings, duck: true });
+    }
+  }
+
+  switchRecording(recording, bar, time) {
+    if (this.recorded?.id === recording?.id) return;
+    if (this.recorded) {
+      const { source, gain } = this.recorded;
+      gain.gain.setTargetAtTime(0, time, 0.004);
+      source.stop(time + 0.02);
+      this.recorded = null;
+    }
+    if (!recording) return;
+    if (!this.recordedAnalyser) {
+      this.recordedAnalyser = this.context.createAnalyser();
+      this.recordedAnalyser.connect(this.output);
+    }
+    const source = this.context.createBufferSource();
+    source.buffer = this.samples['rendered/' + recording.id];
+    source.loop = true;
+    const gain = this.context.createGain();
+    gain.gain.setValueAtTime(0, time);
+    gain.gain.linearRampToValueAtTime(1, time + 0.008);
+    source.connect(gain).connect(this.recordedAnalyser);
+    source.start(time, (bar % recording.patterns.length) * source.buffer.duration / recording.patterns.length);
+    this.recorded = { id: recording.id, source, gain };
+  }
+
   advance(step, bar, pattern, elapsedBars, time) {
     const generation = this.step++;
     setTimeout(() => { if (this.timer && this.step > generation) this.onStep(step, bar, pattern, elapsedBars); },
@@ -530,7 +571,9 @@ export class Playback {
       const bar = Math.floor(this.step / 16) % 16;
       if (step === 0 && this.pending) {
         if (this.pending.pack?.id !== this.plan.pack?.id || this.pending.full !== this.plan.full ||
-            this.pending.genre !== this.plan.genre || this.pending.generation?.code !== this.plan.generation?.code) {
+            this.pending.genre !== this.plan.genre || this.pending.generation?.code !== this.plan.generation?.code ||
+            Boolean(this.pending.recording) !== Boolean(this.plan.recording) ||
+            (this.pending.recording && this.pending.companyId !== this.plan.companyId)) {
           this.phraseStart = this.step / 16;
         }
         this.plan = this.pending;
@@ -541,12 +584,14 @@ export class Playback {
       const plan = this.plan;
       const time = this.next;
       const elapsedBars = Math.floor(this.step / 16) - this.phraseStart;
-      const pattern = stepsFor(plan, plan.generation ? elapsedBars : bar);
+      const pattern = stepsFor(plan, plan.generation || plan.recording ? elapsedBars : bar);
+      if (step === 0) this.switchRecording(plan.recording, elapsedBars, time);
+      if (plan.recording) {
+        this.advance(step, bar, pattern, elapsedBars, time);
+        continue;
+      }
       if (plan.generation) {
-        for (const { track, delay, settings } of arrangedVoices(plan, elapsedBars, step, pattern, this.samples)) {
-          if (track === 0) this.duckForKick(time + delay, plan);
-          this.voice(track, time + delay, { ...settings, duck: true });
-        }
+        this.scheduleArrangement(plan, elapsedBars, step, pattern, time);
         this.advance(step, bar, pattern, elapsedBars, time);
         continue;
       }
@@ -641,4 +686,28 @@ export class Playback {
       this.advance(step, bar, pattern, elapsedBars, time);
     }
   }
+}
+
+
+// Render the same arrangement graph without the real-time clock or master attenuation.
+export async function renderArrangement(plan, bars = 16) {
+  const rate = 48000;
+  const secondsPerStep = 15 / plan.bpm;
+  const playback = new Playback();
+  playback.context = new OfflineAudioContext(2, Math.round(rate * secondsPerStep * 16 * bars), rate);
+  playback.connectGraph();
+  playback.output.gain.value = 1;
+  await playback.prepare(plan, true);
+  playback.plan = playback.playablePlan(plan);
+  playback.useVolumes();
+  const patterns = [];
+  for (let bar = 0; bar < bars; bar++) {
+    const pattern = stepsFor(playback.plan, bar);
+    patterns.push(pattern);
+    for (let step = 0; step < 16; step++) {
+      playback.scheduleArrangement(playback.plan, bar, step, pattern, (bar * 16 + step) * secondsPerStep);
+    }
+  }
+  return { buffer: await playback.context.startRendering(), patterns,
+    loaded: Object.keys(playback.plan.generation.assets) };
 }
