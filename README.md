@@ -6,6 +6,14 @@ Project Pulse turns company intelligence into an adaptive electronic arrangement
 
 ## Review the demo
 
+### Watch the walkthrough
+
+[![Project Pulse submission demo preview](docs/demo-preview.jpg)](https://github.com/iamnotdrell/Project-Pulse/releases/download/project-pulse-demo-v1/Project-Pulse-Demo-Corrected.mp4)
+
+[Download the 2:11 narrated MP4](https://github.com/iamnotdrell/Project-Pulse/releases/download/project-pulse-demo-v1/Project-Pulse-Demo-Corrected.mp4) to see Pulse, Butterfly, and Mixer in action and hear the Drell arrangements. Repository access is required.
+
+### Run it locally
+
 From the project directory, launch with Python 3.11 or later.
 
 ```sh
